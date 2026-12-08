@@ -1,5 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+
+from app.llm import generate_response
 
 app = FastAPI()
 
@@ -18,7 +20,17 @@ class ChatResponse(BaseModel):
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
-    return ChatResponse(
-        answer=f"Received your message: {request.message}",
-        conversation_id=request.conversation_id
-    )
+
+    try:
+        answer = generate_response(request.message)
+
+        return ChatResponse(
+            answer=answer,
+            conversation_id=request.conversation_id
+        )
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to generate response"
+        )
